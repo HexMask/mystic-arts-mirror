@@ -1,0 +1,10 @@
+{
+  "KPackageStructure": "KWin/Effect",
+  "KPlugin": {
+    "Id": "mystic-arts-mirror-surface",
+    "Name": "Mirror CI probe only",
+    "EnabledByDefault": true,
+    "License": "GPL-3.0-or-later"
+  },
+  "X-Plasma-API": "javascript"
+}

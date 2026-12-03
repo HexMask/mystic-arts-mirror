@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "libmystic_mirror_reflections",
+    "Name": "Mystic Arts - Mirror native companion",
+    "Description": "Adds live reflections to Mystic Arts - Mirror",
+    "Version": "1.0.0",
+    "EnabledByDefault": true,
+    "License": "GPL-3.0-or-later",
+    "Category": "Appearance"
+  },
+  "X-KWin-Internal": true
+}

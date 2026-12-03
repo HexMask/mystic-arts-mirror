@@ -1,0 +1,5 @@
+/.ci-build/
+/dist/
+*.rpm
+*.gpg
+*.key

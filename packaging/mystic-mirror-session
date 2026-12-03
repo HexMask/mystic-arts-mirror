@@ -1,0 +1,32 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# No persistent state. Never add a directory for mismatched builds and never
+# let an optional native renderer prevent the distro compositor from starting.
+mirror_plugin_root() {
+    local repo=$1 kwin=$2 qt=$3 kwin_sum qt_sum root
+    kwin_sum=$(/usr/bin/sha256sum -- "$kwin" 2>/dev/null) || return 1
+    qt_sum=$(/usr/bin/sha256sum -- "$qt" 2>/dev/null) || return 1
+    kwin_sum=${kwin_sum%% *}
+    qt_sum=${qt_sum%% *}
+    [[ $kwin_sum =~ ^[a-f0-9]{64}$ && $qt_sum =~ ^[a-f0-9]{64}$ ]] || return 1
+    root="$repo/$kwin_sum/$qt_sum"
+    [[ -s "$root/kwin/effects/plugins/libmystic_mirror_reflections.so" ]] || return 1
+    printf '%s\n' "$root"
+}
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    repo=/usr/lib64/mystic-mirror
+    # Inherit normal KDE/Qt search paths; strip only this tool's previous paths.
+    IFS=: read -r -a paths <<< "${QT_PLUGIN_PATH:-}"
+    qt_path=
+    for path in "${paths[@]}"; do
+        case "$path" in
+            ''|"$repo"|"$repo"/*) ;;
+            *) qt_path="${qt_path:+$qt_path:}$path" ;;
+        esac
+    done
+    if root=$(mirror_plugin_root "$repo" /usr/lib64/libkwin.so.6 /usr/lib64/libQt6Core.so.6); then
+        qt_path="$root${qt_path:+:$qt_path}"
+    fi
+    if [[ -n $qt_path ]]; then export QT_PLUGIN_PATH=$qt_path; else unset QT_PLUGIN_PATH; fi
+    exec /usr/bin/kwin_wayland_wrapper "$@"
+fi
