@@ -35,7 +35,11 @@ jobs:
           set -euo pipefail
           ci/build-native.sh .ci-build
           useradd --system --create-home mirror-smoke
-          runuser -u mirror-smoke -- ./ci/smoke-load.sh .ci-build/build/lib/kwin/effects/plugins/libmystic_mirror_reflections.so
+          # The distro executable has cap_sys_nice; containers do not grant it.
+          # Copy the same bytes without capabilities for the unprivileged smoke.
+          mkdir .ci-build/smoke-bin
+          install -m755 /usr/bin/kwin_wayland .ci-build/smoke-bin/kwin_wayland
+          runuser -u mirror-smoke -- env PATH="$PWD/.ci-build/smoke-bin:$PATH" ./ci/smoke-load.sh .ci-build/build/lib/kwin/effects/plugins/libmystic_mirror_reflections.so
           mkdir dist
           cp .ci-build/rpm/RPMS/x86_64/*.rpm dist/
           rpm -q kwin kwin-libs kwin-devel qt6-qtbase > dist/build-inputs.txt
