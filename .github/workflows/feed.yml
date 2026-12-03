@@ -26,7 +26,7 @@ jobs:
       - name: Resolve signed stable Fedora packages only
         run: |
           set -euo pipefail
-          dnf -y --repo=fedora --repo=updates --refresh install cmake gcc-c++ make rpm-build kwin kwin-devel extra-cmake-modules kf6-kcoreaddons-devel libdrm-devel qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland qt6-qttools mesa-dri-drivers dbus-daemon python3-pyside6 shadow-utils util-linux
+          dnf -y --repo=fedora --repo=updates --refresh install cmake gcc-c++ make rpm-build kwin kwin-devel extra-cmake-modules kf6-kcoreaddons-devel kf6-kconfig-devel kf6-kwindowsystem-devel libdrm-devel libepoxy-devel vulkan-loader-devel wayland-devel libX11-devel libxkbcommon-devel qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland qt6-qttools mesa-dri-drivers dbus-daemon python3-pyside6 shadow-utils util-linux
           ver=$(rpm -q --qf '%{VERSION}-%{RELEASE}' kwin)
           test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' kwin-devel)" = "$ver"
           test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' kwin-libs)" = "$ver"
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: verified-stable-fedora44
           path: dist
@@ -72,7 +72,7 @@ jobs:
         env:
           MIRROR_SIGNING_SUBKEY: ${{ secrets.MIRROR_SIGNING_SUBKEY }}
         run: ci/stage-feed.sh
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: site
   deploy:
@@ -85,5 +85,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
         id: deployment
