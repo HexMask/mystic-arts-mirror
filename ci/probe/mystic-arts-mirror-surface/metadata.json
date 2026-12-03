@@ -6,5 +6,6 @@
     "EnabledByDefault": true,
     "License": "GPL-3.0-or-later"
   },
-  "X-Plasma-API": "javascript"
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
 }

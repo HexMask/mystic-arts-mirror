@@ -1,0 +1,89 @@
+name: Mirror native feed
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: mirror-stable-feed
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: fedora:44
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 15
+    steps:
+      - run: dnf -y install git tar gzip bash coreutils findutils
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Resolve signed stable Fedora packages only
+        run: |
+          set -euo pipefail
+          dnf -y --repo=fedora --repo=updates --refresh install cmake gcc-c++ make rpm-build kwin kwin-devel extra-cmake-modules kf6-kcoreaddons-devel libdrm-devel qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwayland qt6-qttools mesa-dri-drivers dbus-daemon python3-pyside6 shadow-utils util-linux
+          ver=$(rpm -q --qf '%{VERSION}-%{RELEASE}' kwin)
+          test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' kwin-devel)" = "$ver"
+          test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' kwin-libs)" = "$ver"
+      - name: Build and run virtual OpenGL smoke
+        run: |
+          set -euo pipefail
+          ci/build-native.sh .ci-build
+          useradd --system --create-home mirror-smoke
+          runuser -u mirror-smoke -- ./ci/smoke-load.sh .ci-build/build/lib/kwin/effects/plugins/libmystic_mirror_reflections.so
+          mkdir dist
+          cp .ci-build/rpm/RPMS/x86_64/*.rpm dist/
+          rpm -q kwin kwin-libs kwin-devel qt6-qtbase > dist/build-inputs.txt
+          tar -czf dist/corresponding-source.tar.gz source packaging ci FROZEN-RENDERERS.sha256 .github/workflows/feed.yml README.md
+          (cd dist && sha256sum *.rpm corresponding-source.tar.gz build-inputs.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-stable-fedora44
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+  sign:
+    # No signing key is exposed to the builder. No PR, test-channel, or failed
+    # build can reach this job. Administrators control the main-only environment.
+    if: vars.MIRROR_PUBLISH == '1' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    container: fedora:44
+    environment: mirror-signing
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 10
+    steps:
+      - run: dnf -y install git tar gzip createrepo_c rpm-sign gnupg2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-stable-fedora44
+          path: dist
+      - name: Validate and sign the repository
+        env:
+          MIRROR_SIGNING_SUBKEY: ${{ secrets.MIRROR_SIGNING_SUBKEY }}
+        run: ci/stage-feed.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: sign
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
