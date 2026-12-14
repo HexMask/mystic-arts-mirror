@@ -7,3 +7,7 @@ An optional KWin plugin that adds live desktop reflections to the Mystic Arts Mi
 The optional launcher exposes only a native build that matches the local KWin and Qt Core binary hashes, then runs Fedora's stock KWin Wayland launcher. If there is no match, KDE starts normally and chooses no native companion. A matching update is picked up at the next graphical login, not mid-session. This repo does not pin, replace, or distribute Fedora system packages.
 
 Native source, build tools, packaging and license are here. The synthetic CI fixture is for compatibility checks and is not installed. The Collection and Portal are not distributed by this repository.
+
+## Support HexLabs
+
+[Support independent development on Ko-fi](https://ko-fi.com/hexmask).
